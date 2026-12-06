@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kilnblood</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Battlefield"></canvas>
+
+<div id="hud" hidden>
+  <header id="top">
+    <div class="res ichor" title="Ichor: your only currency. Earned by settled husks, the kiln itself, and Ley Fonts.">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M12 2C9 7 5 10.5 5 15a7 7 0 0 0 14 0c0-4.5-4-8-7-13z"/></svg>
+      <b id="r-ichor">0</b><span class="cap">/300</span><small id="r-rate"></small>
+      <i class="fill" id="r-fill"></i>
+    </div>
+    <button class="res xp" id="b-research" title="Experience. Spend it on research (R).">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M12 2l2.6 6.3L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.7z"/></svg>
+      <b id="r-xp">0</b><small>xp</small><span class="dot" id="r-xpdot" hidden></span>
+    </button>
+    <div class="res husks" title="Husks earning / all husks">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M9 3h6l1 4-1 3h2l1 11H6L7 10h2L8 7z"/></svg>
+      <b id="r-husks">0</b><small id="r-husks2"></small>
+    </div>
+    <div class="res army" title="Soldiers">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M4 20l7-7-2-2 2-2 2 2 5-5V2h4v4l-5 5 2 2-2 2-2-2-7 7z"/></svg>
+      <b id="r-army">0</b>
+    </div>
+    <div class="grow"></div>
+    <span id="clock">0:00</span>
+    <button id="b-speed" class="tb" title="Game speed">1×</button>
+    <button id="b-pause" class="tb" title="Pause (P)">❚❚</button>
+    <button id="b-obj" class="tb" title="Objective (E)">Objective</button>
+    <button id="b-menu" class="tb" title="Menu (Esc)">Menu</button>
+  </header>
+
+  <div id="alerts" aria-live="polite"></div>
+  <div id="hint" hidden><p id="hint-text"></p><div class="row"><button id="hint-next">Next tip</button><button id="hint-hide">Hide tips</button></div></div>
+  <div id="pausedTag" hidden>Paused</div>
+
+  <footer id="bottom">
+    <section id="sel" aria-label="Selection"></section>
+    <section id="cmds" aria-label="Commands"></section>
+    <section id="spells" aria-label="Rites"></section>
+    <section id="mini"><canvas id="minimap" width="220" height="112" aria-label="Map"></canvas></section>
+  </footer>
+  <div id="tip" hidden></div>
+</div>
+
+<div id="modal" hidden><div class="panel" id="modal-body" role="dialog" aria-modal="true"></div></div>
+<div id="screen"></div>
+
+<script src="js/data.js"></script>
+<script src="js/util.js"></script>
+<script src="js/map.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
