@@ -205,3 +205,13 @@ table.st td:first-child,table.st th:first-child{text-align:left}
   #hint{bottom:auto;top:54px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.bestiary{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin:10px 0;text-align:left}
+.bcard{display:flex;gap:10px;padding:10px;border:1px solid #ffffff18;border-radius:10px;background:#00000030}
+.bcard img{width:56px;height:70px;flex:none;object-fit:contain}
+.bcard h4{font:700 16px var(--serif);color:var(--clayLite);margin:0 0 4px}
+.bcard small{font:400 12.5px var(--sans, sans-serif);color:var(--dim)}
+.bcard p{margin:4px 0;font-size:14px;color:#d9ccbd}
+.bcard p.dim{color:var(--dim);font-size:13px}
+.bstats{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;color:var(--dim)}
+.bstats b{color:var(--ink)}

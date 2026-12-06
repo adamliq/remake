@@ -258,6 +258,15 @@ class Renderer {
       ctx.beginPath(); ctx.ellipse(c.x, c.y, 2.6 * TW / 2, 2.6 * TH / 2, 0, 0, 7); ctx.setLineDash([6, 6]); ctx.lineDashOffset = -t * 10; ctx.stroke(); ctx.setLineDash([]);
       if (f.capBy >= 0 && f.cap > 0) { ctx.strokeStyle = PLAYER_COLORS[f.capBy].main; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(c.x, c.y, 36, 18, 0, -Math.PI / 2, -Math.PI / 2 + f.cap * Math.PI * 2); ctx.stroke(); }
     }
+    // relics lying on the field
+    for (const r of g.relics) {
+      if (!g.explored[g.idx(r.x, r.y)] || !this.inView(r.x, r.y)) continue;
+      const c = this.w2b(r.x + 0.5, r.y + 0.5), R = RELICS[r.kind], bob = Math.sin(t * 2.4 + r.x * 1.7) * 2.5;
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(c.x, c.y + 2, 8, 4, 0, 0, 7); ctx.fill();
+      const gl = ctx.createRadialGradient(c.x, c.y - 9, 1, c.x, c.y - 9, 20); gl.addColorStop(0, hexA(R.color, 0.5)); gl.addColorStop(1, hexA(R.color, 0));
+      ctx.fillStyle = gl; ctx.fillRect(c.x - 20, c.y - 29, 40, 40);
+      this.relicGlyph(ctx, c.x, c.y - 9 + bob, r.kind, 1);
+    }
     // selection rings
     for (const id of this.selected) {
       const e = g.ents.get(id); if (!e) continue;
@@ -288,6 +297,19 @@ class Renderer {
     // overhead info
     for (const { e } of list) this.drawBars(ctx, e, ui);
   }
+  relicGlyph(ctx, x, y, kind, s) {
+    const R = RELICS[kind];
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(20,10,20,0.85)'; ctx.fillStyle = R.color;
+    ctx.beginPath();
+    if (kind === 'cache') { ctx.rect(-6, -3, 12, 8); ctx.moveTo(-6, -3); ctx.quadraticCurveTo(0, -9, 6, -3); }
+    else if (kind === 'vial') { ctx.moveTo(-2, -8); ctx.lineTo(2, -8); ctx.lineTo(2, -3); ctx.lineTo(5, 4); ctx.lineTo(-5, 4); ctx.lineTo(-2, -3); ctx.closePath(); }
+    else if (kind === 'storm') { ctx.moveTo(1, -8); ctx.lineTo(-5, 1); ctx.lineTo(-1, 1); ctx.lineTo(-2, 7); ctx.lineTo(5, -2); ctx.lineTo(1, -2); ctx.closePath(); }
+    else if (kind === 'plate') { ctx.moveTo(0, -7); ctx.lineTo(6, -4); ctx.lineTo(5, 2); ctx.lineTo(0, 7); ctx.lineTo(-5, 2); ctx.lineTo(-6, -4); ctx.closePath(); }
+    else { ctx.moveTo(-3, -7); ctx.lineTo(1, -7); ctx.lineTo(1, 1); ctx.lineTo(6, 3); ctx.lineTo(6, 6); ctx.lineTo(-3, 6); ctx.closePath(); }
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
   drawBars(ctx, e, ui) {
     const g = this.g, sel = this.selected.has(e.id), hov = ui && ui.hoverId === e.id;
     if (e.cls === 'unit') {
@@ -301,6 +323,12 @@ class Renderer {
       const show = sel || hov || (e.hp < e.maxhp && (this.settings.bars !== 'selected'));
       if (show) this.bar(ctx, p.x, p.y - lift - h - 8, 26 * Math.min(1.5, (e.def.big || 1)), e.hp / e.maxhp, e.owner);
       if (e.bind > 0) { ctx.strokeStyle = '#b98cff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(p.x, p.y, 11, 5, 0, 0, 7); ctx.stroke(); }
+      const top = p.y - lift - h - 14;
+      if (e.relic) this.relicGlyph(ctx, p.x + 12 * (e.def.big || 1), p.y - lift - h + 4, e.relic, 0.6);
+      if (e.armorBuff > 0) { ctx.strokeStyle = 'rgba(190,225,255,0.85)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(p.x, p.y - lift - h * 0.45, 12 * (e.def.big || 1), h * 0.55, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+      if (e.fear > 0) { ctx.fillStyle = '#d0a0ff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', p.x, top + Math.sin(this.t * 14) * 1.5); ctx.textAlign = 'start'; }
+      else if (e.daze > 0) { for (let k = 0; k < 3; k++) { const a = this.t * 5 + k * 2.09; ctx.fillStyle = '#e8e0f0'; ctx.fillRect(p.x + Math.cos(a) * 7 - 1, top - 2 + Math.sin(a) * 2.5, 2.2, 2.2); } }
+      if (e.poison > 0 && Math.random() < 0.25) this.parts.push({ x: p.x + (Math.random() - 0.5) * 10, y: p.y - lift - 12, vx: 0, vy: 14, life: 0.5, max: 0.5, c: '#8fe04a', r: 1.6 });
       if (e.haste > 0 && Math.random() < 0.3) this.parts.push({ x: p.x + (Math.random() - 0.5) * 10, y: p.y - 4, vx: 0, vy: -10, life: 0.4, max: 0.4, c: '#ffe27a', r: 1.5 });
     } else {
       const c = this.w2b(e.x + e.w / 2, e.y + e.h / 2);
@@ -844,6 +872,7 @@ class Renderer {
       mc.fillStyle = PLAYER_COLORS[b.owner].main; mc.fillRect(p.x - (b.kind === 'kiln' ? 4 : 3), p.y - 2.5, b.kind === 'kiln' ? 8 : 6, 5);
       mc.strokeStyle = '#000'; mc.lineWidth = 1; mc.strokeRect(p.x - (b.kind === 'kiln' ? 4 : 3), p.y - 2.5, b.kind === 'kiln' ? 8 : 6, 5);
     }
+    for (const r of g.relics) if (g.explored[g.idx(r.x, r.y)]) { const p = tb(r.x + 0.5, r.y + 0.5); mc.fillStyle = RELICS[r.kind].color; mc.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }
     for (const f of g.fonts) { const p = tb(f.x + 0.5, f.y + 0.5); mc.fillStyle = f.owner >= 0 ? PLAYER_COLORS[f.owner].light : '#cfe8ff'; mc.beginPath(); mc.arc(p.x, p.y, 2.5, 0, 7); mc.fill(); }
     for (const pl of g.plinths) if (!pl.shrine && g.explored[g.idx(pl.x, pl.y)]) { const p = tb(pl.x + 1, pl.y + 1); mc.strokeStyle = '#e8dcc0'; mc.lineWidth = 1; mc.strokeRect(p.x - 2, p.y - 1.5, 4, 3); }
     for (const u of g.units) {

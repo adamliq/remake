@@ -63,52 +63,52 @@ const UNITS = {
     tags: ['construct', 'structure'], desc: 'A husk hardened into a wall. Does not fight. Touching bulwarks share every blow between them.',
   },
   pikeman: {
-    name: 'Pikeman', tier: 1, hp: 115, atk: 11, range: 1.5, cd: 1.1, speed: 1.5, armor: 0.2, sight: 6, cost: 30,
+    name: 'Pikeman', skill: { id: 'brace', name: 'Brace', cost: 0, cd: 22, color: '#cfd6e6', desc: 'Lock shields: +30% armour for 8s.' }, tier: 1, hp: 115, atk: 11, range: 1.5, cd: 1.1, speed: 1.5, armor: 0.2, sight: 6, cost: 30,
     tags: ['living'], bonus: { flier: 1.6, mounted: 1.5 }, weapon: 'pike', helm: 'kettle', shield: true,
     desc: 'Steady line infantry. Long hafts punish riders and anything that swoops low.',
   },
   archer: {
-    name: 'Briar Archer', tier: 1, hp: 62, atk: 9, range: 5, cd: 1.2, speed: 1.6, armor: 0, sight: 7, cost: 30,
+    name: 'Briar Archer', skill: { id: 'nock', name: 'Quick Nock', cost: 5, cd: 20, color: '#b9ff7a', desc: 'Loose faster and run lighter for 6s.' }, tier: 1, hp: 62, atk: 9, range: 5, cd: 1.2, speed: 1.6, armor: 0, sight: 7, cost: 30,
     tags: ['living'], bonus: { flier: 1.5 }, proj: 'arrow', weapon: 'bow', hood: true, forest: true,
     desc: 'Moves through forest as if it were meadow. Good against fliers.',
   },
   knight: {
-    name: 'Sunlance Knight', tier: 2, hp: 160, atk: 17, range: 1.5, cd: 1.2, speed: 2.4, armor: 0.25, sight: 6, cost: 65,
+    name: 'Sunlance Knight', skill: { id: 'charge', name: 'Lance Charge', cost: 5, cd: 18, color: '#ffe27a', desc: 'Gallop for 4s; the next strike lands for more than double.' }, tier: 2, hp: 160, atk: 17, range: 1.5, cd: 1.2, speed: 2.4, armor: 0.25, sight: 6, cost: 65,
     tags: ['living', 'mounted'], bonus: { construct: 1.3 }, mount: true, weapon: 'lance',
     desc: 'Fast heavy cavalry. Runs down husks and casters. Fears pikes.',
   },
   ironclad: {
-    name: 'Ironclad', tier: 3, hp: 280, atk: 24, range: 1.5, cd: 1.4, speed: 1.0, armor: 0.45, sight: 5, cost: 95,
+    name: 'Ironclad', skill: { id: 'challenge', name: 'Iron Challenge', cost: 5, cd: 24, color: '#ffb08a', desc: 'Enemies nearby must turn and fight the Ironclad, who gains +30% armour for 8s.' }, tier: 3, hp: 280, atk: 24, range: 1.5, cd: 1.4, speed: 1.0, armor: 0.45, sight: 5, cost: 95,
     tags: ['living', 'heavy'], weapon: 'hammer', helm: 'great', big: 1.25, mireSlow: true,
     desc: 'Plate from crown to heel. Shrugs off arrows. Founders in mire.',
   },
   mender: {
-    name: 'Wildmender', tier: 2, hp: 72, atk: 4, range: 1.5, cd: 1.2, speed: 1.6, armor: 0, sight: 6, cost: 45,
+    name: 'Wildmender', skill: { id: 'bloom', name: 'Thornbloom', cost: 10, cd: 20, color: '#7dff9a', desc: 'Restore 28 health to every ally within three paces.' }, tier: 2, hp: 72, atk: 4, range: 1.5, cd: 1.2, speed: 1.6, armor: 0, sight: 6, cost: 45,
     tags: ['living'], heal: 9, healRange: 3.2, healCd: 1.4, weapon: 'staff', robe: '#4d7a3a', forest: true,
     desc: 'Knits bark over wounds. Heals the most injured ally nearby.',
   },
   moth: {
-    name: 'Moth Rider', tier: 3, hp: 125, atk: 12, range: 1.5, cd: 0.9, speed: 2.7, armor: 0.05, sight: 9, cost: 75,
+    name: 'Moth Rider', skill: { id: 'dust', name: 'Moth-dust', cost: 8, cd: 20, color: '#c9b8e0', desc: 'Shake blinding scales over nearby enemies: they strike far more slowly for 7s.' }, tier: 3, hp: 125, atk: 12, range: 1.5, cd: 0.9, speed: 2.7, armor: 0.05, sight: 9, cost: 75,
     tags: ['living', 'flier'], flier: true,
     desc: 'A rider on a great dusk-moth. Crosses water and crag. Superb scout and raider.',
   },
   bonewalker: {
-    name: 'Bonewalker', tier: 1, hp: 90, atk: 9, range: 1.5, cd: 1.2, speed: 1.15, armor: 0.15, sight: 5, cost: 22,
+    name: 'Bonewalker', rises: true, tier: 1, hp: 90, atk: 9, range: 1.5, cd: 1.2, speed: 1.15, armor: 0.15, sight: 5, cost: 22,
     tags: ['undead'], mire: true,
-    desc: 'Cheap and patient. Does not slow in mire.',
+    desc: 'Cheap and patient. Does not slow in mire. Struck down, it may knit itself together once and stand again.',
   },
   shade: {
-    name: 'Grave Shade', tier: 2, hp: 85, atk: 13, range: 1.5, cd: 1.0, speed: 2.2, armor: 0, sight: 6, cost: 50,
+    name: 'Grave Shade', ethereal: true, skill: { id: 'dread', name: 'Dread', cost: 10, cd: 24, color: '#c48cff', desc: 'Living enemies nearby break and flee for 4s. Constructs and the dead do not fear.' }, tier: 2, hp: 70, atk: 13, range: 1.5, cd: 1.0, speed: 2.2, armor: 0, sight: 6, cost: 50,
     tags: ['undead'], pierce: true, drain: 0.5, mire: true,
-    desc: 'Cold fingers pass through armour. Drinks back half the harm it does.',
+    desc: 'Half-there: ordinary weapons do it only half harm; sorcery and dawnlight bite in full. Its touch passes through armour and drinks back half the harm it does.',
   },
   wyrm: {
-    name: 'Carrion Wyrm', tier: 3, hp: 250, atk: 20, range: 2.8, cd: 1.7, speed: 1.7, armor: 0.2, sight: 7, cost: 115,
+    name: 'Carrion Wyrm', poison: true, tier: 3, hp: 250, atk: 20, range: 2.8, cd: 1.7, speed: 1.7, armor: 0.2, sight: 7, cost: 115,
     tags: ['undead', 'flier', 'heavy'], flier: true, proj: 'bile', splash: 1.2,
-    desc: 'A winged corpse-serpent that spits rot across a small area.',
+    desc: 'A winged corpse-serpent that spits rot across a small area. The rot keeps eating at the living for 4s.',
   },
   runeseer: {
-    name: 'Runeseer', tier: 1, hp: 52, atk: 13, range: 6, cd: 1.8, speed: 1.3, armor: 0, sight: 7, cost: 35,
+    name: 'Runeseer', skill: { id: 'ward', name: 'Glyph Ward', cost: 10, cd: 24, color: '#7ad0ff', desc: 'Allies within three paces gain +30% armour for 8s.' }, tier: 1, hp: 52, atk: 13, range: 6, cd: 1.8, speed: 1.3, armor: 0, sight: 7, cost: 35,
     tags: ['living'], magic: true, bonus: { heavy: 1.5, structure: 1.2 }, proj: 'orb', weapon: 'orb', robe: '#2f4f8a',
     desc: 'Long-ranged sorcery that ignores half of any armour. Breaks heavy units.',
   },
@@ -118,20 +118,29 @@ const UNITS = {
     desc: 'Hurls fired clay. Slow, but cracks shrines, kilns and walls.',
   },
   colossus: {
-    name: 'Basalt Colossus', tier: 3, hp: 500, atk: 32, range: 1.6, cd: 2.0, speed: 0.8, armor: 0.4, sight: 5, cost: 135,
+    name: 'Basalt Colossus', skill: { id: 'tremor', name: 'Tremor', cost: 10, cd: 20, color: '#ff9a4a', desc: 'Stamp the ground: 22 damage to nearby ground enemies, who cannot move for 2.5s.' }, tier: 3, hp: 500, atk: 32, range: 1.6, cd: 2.0, speed: 0.8, armor: 0.4, sight: 5, cost: 135,
     tags: ['construct', 'heavy'], hillRegen: 6, big: 1.7,
     desc: 'A walking cliff. Mends itself while it stands on highland.',
   },
   lantern: {
-    name: 'Lantern Bearer', tier: 1, hp: 82, atk: 8, range: 1.5, cd: 1.1, speed: 1.5, armor: 0.1, sight: 7, cost: 35,
+    name: 'Lantern Bearer', holy: true, skill: { id: 'flare', name: 'Dawnflare', cost: 8, cd: 22, color: '#fff2a8', desc: 'A burst of dawnlight: allies nearby regain 18 health, undead nearby take 30 damage.' }, tier: 1, hp: 82, atk: 8, range: 1.5, cd: 1.1, speed: 1.5, armor: 0.1, sight: 7, cost: 35,
     tags: ['living'], bonus: { undead: 2.0 }, heal: 5, healRange: 2.6, healCd: 1.6, weapon: 'lantern', robe: '#c9b27a',
     desc: 'Dawnlight that soothes allies and scalds the dead.',
   },
   seraph: {
-    name: 'Dawn Seraph', tier: 3, hp: 155, atk: 18, range: 4.5, cd: 1.4, speed: 2.0, armor: 0.1, sight: 8, cost: 105,
+    name: 'Dawn Seraph', holy: true, skill: { id: 'radiance', name: 'Radiance', cost: 10, cd: 24, color: '#fff2a8', desc: 'Cleanse fear, binding, blindness and rot from nearby allies and quicken them for 5s.' }, tier: 3, hp: 155, atk: 18, range: 4.5, cd: 1.4, speed: 2.0, armor: 0.1, sight: 8, cost: 105,
     tags: ['living', 'flier'], flier: true, bonus: { undead: 1.5 }, proj: 'ray',
     desc: 'A winged herald who strikes with lances of light.',
   },
+};
+
+// Relics lie on the field. Any soldier that walks over one takes it; a carried relic drops where its bearer falls.
+const RELICS = {
+  cache:  { name: 'Ichor Cache',  color: '#ff5a6e', carry: false, desc: '+40 ichor to whoever opens it.' },
+  vial:   { name: 'Mending Vial', color: '#7dff9a', carry: false, desc: 'Restores the finder to full health.' },
+  storm:  { name: 'Stormbands',   color: '#7ad0ff', carry: true,  desc: 'Bearer deals 35% more damage.' },
+  plate:  { name: 'Wardplate',    color: '#e6dcc0', carry: true,  desc: 'Bearer gains 20% armour.' },
+  stride: { name: 'Stridegreaves',color: '#ffe27a', carry: true,  desc: 'Bearer moves a quarter faster.' },
 };
 
 const SHRINES = {

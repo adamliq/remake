@@ -24,7 +24,7 @@ class AI {
     const g = this.g;
     if (this.me.defeated || g.over) return;
     this.t -= dt; this.spellT -= dt;
-    if (this.spellT <= 0) { this.spellT = 1.2; if (this.d.spells) this.spells(); }
+    if (this.spellT <= 0) { this.spellT = 1.2; this.spells(); }
     if (this.t > 0) return;
     this.t = this.d.think;
     const home = g.map.kilns[this.p];
@@ -192,9 +192,11 @@ class AI {
   }
   spells() {
     const g = this.g, P = this.me;
-    const cast = (k, x, y) => P.known.has('spell:' + k) && !(P.spellCd[k] > 0) && P.ichor >= SPELLS[k].cost && !g.castSpell(this.p, k, x, y);
+    const cast = (k, x, y) => this.d.spells && P.known.has('spell:' + k) && !(P.spellCd[k] > 0) && P.ichor >= SPELLS[k].cost && !g.castSpell(this.p, k, x, y);
     const mine = g.units.filter(u => u.owner === this.p && u.kind !== 'husk' && u.kind !== 'bulwark');
     const foes = g.units.filter(u => u.owner !== this.p && u.kind !== 'husk' && u.kind !== 'bulwark');
+    // unit skills: used when they would do some good, keeping a little ichor back
+    for (const u of mine) if (u.def.skill && u.skillCd <= 0 && P.ichor >= u.def.skill.cost + 15 && g.skillUseful(u)) g.useSkill(u);
     // ember on clusters near my army or buildings
     let best = null, bc = 0;
     for (const e of foes) {

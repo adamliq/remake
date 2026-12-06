@@ -142,5 +142,19 @@ function generateMap({ size = 48, seed = 1, biome = 'verdant' }) {
     if (ok) break;
   }
 
-  return { N, terr, kilns, plinths, fonts, biome, seed };
+  // relics: scattered on open ground in the near half, mirrored
+  const relics = [], kindsR = ['cache', 'storm', 'vial', 'plate', 'cache', 'stride'];
+  let guard = 0;
+  while (relics.length < kindsR.length * 2 && guard++ < 4000) {
+    const x = 2 + Math.floor(rng() * (N - 4)), y = 2 + Math.floor(rng() * (N - 4));
+    if (x + y >= N - 4) continue;
+    const t = terr[idx(x, y)];
+    if (t === T.WATER || t === T.CRAG || t === T.BRIDGE) continue;
+    if (dist(x, y, k.x, k.y) < 9) continue;
+    if (plinths.some(p => Math.abs(p.x + 0.5 - x) < 3 && Math.abs(p.y + 0.5 - y) < 3) || fonts.some(f => dist(f.x, f.y, x, y) < 3)) continue;
+    if (relics.some(r => dist(r.x, r.y, x, y) < 7)) continue;
+    const kind = kindsR[relics.length / 2];
+    relics.push({ x, y, kind }); const m = mp(x, y); relics.push({ x: m.x, y: m.y, kind });
+  }
+  return { N, terr, kilns, plinths, fonts, relics, biome, seed };
 }

@@ -25,6 +25,7 @@ class Game {
     this.plinths = m.plinths.map(p => ({ x: p.x, y: p.y, shrine: 0 }));
     this.fonts = m.fonts.map(f => ({ x: f.x, y: f.y, owner: -1, cap: 0, capBy: -1 }));
     this.fontHold = [0, 0];
+    this.relics = (m.relics || []).map(r => ({ x: r.x, y: r.y, kind: r.kind }));
     this.players = [0, 1].map(i => ({
       id: i, color: PLAYER_COLORS[i], ichor: ECON.startIchor, xp: 0, xpTotal: 0,
       known: new Set(START_KNOWN), researched: 0, kiln: 0, forgeQueue: 0, forgeT: 0, rally: null,
@@ -105,6 +106,7 @@ class Game {
       cd: 0, healCd: 0, settled: false, idleT: 0, charge: 0, fullT: 0, xform: null, haste: 0, bind: 0,
       face: 1, anim: this.rng() * 10, lunge: 0, hitFlash: 0, flier: !!def.flier, scanT: this.rng() * 0.5, repathT: 0,
       dead: false, born: this.time, awaiting: false,
+      skillCd: 0, armorBuff: 0, fear: 0, daze: 0, poison: 0, poisonBy: -1, empower: 0, relic: null, risen: false,
     };
     const g = this.gridOf(u), i = this.idx(x, y);
     if (!g[i]) g[i] = u.id;
@@ -223,7 +225,7 @@ class Game {
     }
     const tx = u.nx + 0.5, ty = u.ny + 0.5, dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy);
     const tf = this.moveFactor(u, this.tAt(u.nx, u.ny));
-    const sp = u.def.speed * tf * (u.haste > 0 ? 1.5 : 1) * dt;
+    const sp = u.def.speed * tf * (u.haste > 0 ? 1.5 : 1) * (u.relic === 'stride' ? 1.25 : 1) * dt;
     if (Math.abs(dx - dy) > 0.01) u.face = dx - dy > 0 ? 1 : -1;
     u.anim += dt * u.def.speed * 4;
     if (d <= sp) {
@@ -231,6 +233,7 @@ class Game {
       const g = this.gridOf(u), oi = this.idx(u.tx, u.ty);
       if (g[oi] === u.id && (u.tx !== u.nx || u.ty !== u.ny)) g[oi] = 0;
       u.tx = u.nx; u.ty = u.ny; u.moving = false; u.pi++; u.blocks = Math.max(0, u.blocks - 1);
+      if (this.relics.length) this.tryPickup(u);
       if (!u.path || u.pi >= u.path.length) { u.path = null; return 'arrived'; }
     } else { u.x += dx / d * sp; u.y += dy / d * sp; }
   }
@@ -454,6 +457,89 @@ class Game {
   }
   gainXP(p, n) { const P = this.players[p]; P.xp += n; P.xpTotal += n; }
 
+  // ── relics & unit skills ────────────────────────────────────
+  tryPickup(u) {
+    if (u.kind === 'husk' || u.kind === 'bulwark' || u.flier) return;
+    const k = this.relics.findIndex(r => r.x === u.tx && r.y === u.ty);
+    if (k < 0) return;
+    const r = this.relics[k], R = RELICS[r.kind];
+    if (R.carry && u.relic) return;
+    this.relics.splice(k, 1);
+    if (r.kind === 'cache') { const P = this.players[u.owner]; P.ichor = Math.min(ECON.reserveCap, P.ichor + 40); this.stats[u.owner].gathered += 40; this.fx.push({ t: 'text', x: u.x, y: u.y, s: '+40', c: '#ff5a6e', owner: u.owner }); }
+    else if (r.kind === 'vial') { u.hp = u.maxhp; u.poison = 0; this.fx.push({ t: 'heal', x: u.x, y: u.y }); }
+    else u.relic = r.kind;
+    this.fx.push({ t: 'raise', x: u.x, y: u.y, c: R.color, small: true });
+    if (u.owner === this.human) { this.sfx.push({ k: 'capture', x: u.x, y: u.y }); this.alerts.push({ text: `${u.def.name} found ${/^[AEIOU]/.test(R.name) ? 'an' : 'a'} ${R.name}: ${R.desc}`, kind: 'good' }); }
+  }
+  skillReady(u) {
+    const sk = u.def.skill;
+    return !!sk && !u.dead && !u.xform && u.skillCd <= 0 && this.players[u.owner].ichor >= sk.cost;
+  }
+  useSkill(u) {
+    const sk = u.def.skill;
+    if (!this.skillReady(u)) return false;
+    const P = this.players[u.owner], p = u.owner;
+    P.ichor -= sk.cost; u.skillCd = sk.cd;
+    const near = (r, pred) => this.units.filter(o => !o.dead && pred(o) && dist(o.x, o.y, u.x, u.y) <= r);
+    const ally = o => o.owner === p, foe = o => o.owner !== p;
+    let rad = 1;
+    switch (sk.id) {
+      case 'brace': u.armorBuff = 8; break;
+      case 'nock': u.haste = Math.max(u.haste, 6); break;
+      case 'charge': u.haste = Math.max(u.haste, 4); u.empower = 1; break;
+      case 'challenge': rad = 4.5; u.armorBuff = 8;
+        for (const o of near(rad, o => foe(o) && o.def.atk > 0 && o.def.speed > 0 && !(o.fear > 0))) { const res = o.order && o.order.type === 'attack' ? o.order.resume : o.order; o.order = { type: 'attack', target: u.id, resume: res && (res.type === 'amove' || res.type === 'move') ? res : null, forced: true }; o.repathT = 0; }
+        break;
+      case 'bloom': rad = 3; for (const o of near(rad, ally)) if (o.hp < o.maxhp) { o.hp = Math.min(o.maxhp, o.hp + 28); this.fx.push({ t: 'heal', x: o.x, y: o.y }); } break;
+      case 'dust': rad = 2.6; for (const o of near(rad, foe)) o.daze = 7; break;
+      case 'dread': rad = 2.8;
+        for (const o of near(rad, o => foe(o) && o.def.speed > 0 && !o.xform && !o.def.tags.includes('construct') && !o.def.tags.includes('undead'))) {
+          o.fear = 4; o.settled = false;
+          const dx = o.x - u.x, dy = o.y - u.y, d = Math.hypot(dx, dy) || 1;
+          const gx = clamp(Math.round(o.tx + dx / d * 6), 0, this.N - 1), gy = clamp(Math.round(o.ty + dy / d * 6), 0, this.N - 1);
+          const res = o.order && o.order.type === 'attack' ? o.order.resume : o.order;
+          o.order = { type: 'move', x: gx, y: gy, then: res && res.type === 'amove' ? res : null }; this.setGoal(o, gx, gy);
+        }
+        break;
+      case 'ward': rad = 3; for (const o of near(rad, ally)) o.armorBuff = 8; break;
+      case 'tremor': rad = 2.2; for (const o of near(rad, o => foe(o) && !o.flier)) { if (o.def.speed > 0) o.bind = Math.max(o.bind, 2.5); this.damage(o, 22, p, null); } this.fx.push({ t: 'blast', x: u.x, y: u.y, r: rad, small: true, c: '#c98a5a' }); break;
+      case 'flare': rad = 3;
+        for (const o of near(rad, ally)) if (o.hp < o.maxhp) { o.hp = Math.min(o.maxhp, o.hp + 18); this.fx.push({ t: 'heal', x: o.x, y: o.y }); }
+        for (const o of near(rad, o => foe(o) && o.def.tags.includes('undead'))) this.damage(o, 30, p, null);
+        break;
+      case 'radiance': rad = 3; for (const o of near(rad, ally)) { o.fear = 0; o.bind = 0; o.daze = 0; o.poison = 0; o.haste = Math.max(o.haste, 5); } break;
+    }
+    this.fx.push({ t: 'spell', x: u.x, y: u.y, r: rad, c: sk.color, key: sk.id });
+    this.sfx.push({ k: 'spell', x: u.x, y: u.y });
+    return true;
+  }
+  // would using its skill right now do some good? (used by the AI and by auto-use)
+  skillUseful(u) {
+    const sk = u.def.skill; if (!sk) return false;
+    const p = u.owner, cnt = (r, pred) => { let n = 0; for (const o of this.units) if (!o.dead && pred(o) && dist(o.x, o.y, u.x, u.y) <= r) n++; return n; };
+    const foe = o => o.owner !== p && o.kind !== 'husk' && o.kind !== 'bulwark', ally = o => o.owner === p;
+    const fighting = u.order && u.order.type === 'attack';
+    switch (sk.id) {
+      case 'brace': return fighting && u.hp < u.maxhp * 0.8;
+      case 'nock': return fighting;
+      case 'charge': return fighting;
+      case 'challenge': return cnt(4, foe) >= 2;
+      case 'bloom': return cnt(3, o => ally(o) && o.hp < o.maxhp * 0.7) >= 2;
+      case 'dust': return cnt(2.6, foe) >= 2;
+      case 'dread': return cnt(2.8, o => foe(o) && !o.def.tags.includes('construct') && !o.def.tags.includes('undead')) >= 2;
+      case 'ward': return cnt(3, o => ally(o) && o.order && o.order.type === 'attack') >= 3;
+      case 'tremor': return cnt(2.2, o => foe(o) && !o.flier) >= 2;
+      case 'flare': return cnt(3, o => ally(o) && o.hp < o.maxhp * 0.75) >= 2 || cnt(3, o => foe(o) && o.def.tags.includes('undead')) >= 2;
+      case 'radiance': return cnt(3, o => ally(o) && (o.fear > 0 || o.bind > 0 || o.daze > 0 || o.poison > 0)) >= 2;
+    }
+    return false;
+  }
+  cmdSkill(ids, p, skillId) {
+    let n = 0;
+    for (const u of this.unitsOf(ids, p)) if (u.def.skill && u.def.skill.id === skillId && this.useSkill(u)) n++;
+    return n;
+  }
+
   // ── shrines ─────────────────────────────────────────────────
   raiseShrine(pi, type, owner, instant) {
     const pl = this.plinths[pi];
@@ -529,13 +615,17 @@ class Game {
       if (this.tAt(u.tx, u.ty) === T.HILL) m *= 1.25;
       if (t.cls === 'unit' && !t.flier && this.tAt(t.tx, t.ty) === T.FOREST) m *= 0.75;
     }
-    const armor = t.cls === 'unit' ? t.def.armor : t.armor;
+    let armor = t.cls === 'unit' ? t.def.armor : t.armor;
+    if (t.cls === 'unit') { if (t.armorBuff > 0) armor += 0.3; if (t.relic === 'plate') armor += 0.2; armor = Math.min(0.8, armor); }
+    if (u.relic === 'storm') m *= 1.35;
+    if (u.empower > 0) { m *= 2.2; u.empower = 0; }
+    if (t.cls === 'unit' && t.def.ethereal && !d.magic && !d.holy) m *= 0.5;
     const eff = d.pierce ? 0 : d.magic ? armor * 0.5 : armor;
     return d.atk * m * (1 - eff) * (0.9 + this.rng() * 0.2);
   }
   strike(u, t) {
     const d = u.def;
-    u.cd = d.cd * (u.haste > 0 ? 0.75 : 1);
+    u.cd = d.cd * (u.haste > 0 ? 0.75 : 1) * (u.daze > 0 ? 1.7 : 1);
     const c = this.center(t);
     if (Math.abs((c.x - u.x) - (c.y - u.y)) > 0.01) u.face = (c.x - u.x) - (c.y - u.y) > 0 ? 1 : -1;
     if (d.proj) {
@@ -572,6 +662,7 @@ class Game {
     }
     t.hp -= dmg; t.hitFlash = 0.15;
     if (src && src.def.drain && !src.dead) src.hp = Math.min(src.maxhp, src.hp + dmg * src.def.drain);
+    if (src && src.def.poison && t.cls === 'unit' && !t.def.tags.includes('construct') && !t.def.tags.includes('undead')) { t.poison = 4; t.poisonBy = srcOwner; }
     if (t.owner === this.human && this.time - this.alertT.attack > 9) {
       const c = this.center(t);
       this.alertT.attack = this.time;
@@ -579,7 +670,7 @@ class Game {
       this.sfx.push({ k: 'alert' });
     }
     // retaliation
-    if (t.cls === 'unit' && src && !src.dead && t.def.atk > 0 && t.def.speed > 0 && !t.xform) {
+    if (t.cls === 'unit' && src && !src.dead && t.def.atk > 0 && t.def.speed > 0 && !t.xform && !(t.fear > 0)) {
       if (!t.order || (t.order.type === 'move' && t.order.shoved)) {
         t.order = { type: 'attack', target: src.id, resume: { type: 'move', x: t.tx, y: t.ty }, leash: { x: t.x, y: t.y } };
         t.settled = false;
@@ -602,6 +693,15 @@ class Game {
       this.fx.push({ t: 'death', x: e.x, y: e.y, kind: e.kind, owner: e.owner, face: e.face });
       this.sfx.push({ k: e.kind === 'husk' || e.kind === 'bulwark' ? 'crumble' : 'death', x: e.x, y: e.y });
       this.stats[e.owner].losses++;
+      if (e.relic) { this.relics.push({ x: e.tx, y: e.ty, kind: e.relic }); e.relic = null; }
+      if (e.def.rises && !e.risen && this.rng() < 0.4 && !this.players[e.owner].defeated) {
+        const { tx, ty, owner } = e;
+        this.delayed.push({ at: this.time + 2.5, fn: () => {
+          if (this.occ[this.idx(tx, ty)] || !this.walkable(tx, ty)) return;
+          const n = this.spawn('bonewalker', owner, tx, ty); n.risen = true; n.hp = n.maxhp * 0.5;
+          this.fx.push({ t: 'raise', x: n.x, y: n.y, c: '#c48cff', small: true });
+        } });
+      }
       if (by >= 0 && by !== e.owner) { this.gainXP(by, Math.max(2, Math.round(e.def.cost / 8))); this.stats[by].kills++; }
       return;
     }
@@ -630,6 +730,8 @@ class Game {
   updateUnit(u, dt) {
     u.cd -= dt; u.lunge = Math.max(0, u.lunge - dt); u.hitFlash = Math.max(0, u.hitFlash - dt);
     if (u.haste > 0) u.haste -= dt; if (u.bind > 0) u.bind -= dt;
+    if (u.skillCd > 0) u.skillCd -= dt; if (u.armorBuff > 0) u.armorBuff -= dt; if (u.fear > 0) u.fear -= dt; if (u.daze > 0) u.daze -= dt;
+    if (u.poison > 0) { u.poison -= dt; u.hp -= 3 * dt; if (u.hp <= 0) { this.kill(u, u.poisonBy); return; } }
     if (u.def.hillRegen && this.tAt(u.tx, u.ty) === T.HILL) u.hp = Math.min(u.maxhp, u.hp + u.def.hillRegen * dt);
 
     if (u.xform && u.xform.locked) {
@@ -658,7 +760,7 @@ class Game {
     switch (o.type) {
       case 'move': {
         const r = this.stepMove(u, dt);
-        if (r) { u.order = null; u.goal = null; }
+        if (r) { const th = o.then; u.order = null; u.goal = null; if (th) { u.order = th; this.setGoal(u, th.x, th.y); } }
         break;
       }
       case 'amove': {
@@ -735,7 +837,7 @@ class Game {
       }
       return;
     }
-    if (u.def.atk > 0 && u.def.speed > 0) {
+    if (u.def.atk > 0 && u.def.speed > 0 && !(u.fear > 0)) {
       u.scanT -= dt;
       if (u.scanT <= 0) {
         u.scanT = 0.5;
@@ -816,6 +918,7 @@ class Game {
       if (!to[i]) to[i] = u.id;
     }
     if (!x.back) { this.gainXP(u.owner, XPGAIN.transform); this.stats[u.owner].transformed++; }
+    else if (u.relic) { this.relics.push({ x: u.tx, y: u.ty, kind: u.relic }); u.relic = null; }
     this.fx.push({ t: 'raise', x: u.x, y: u.y, c: '#ffffff', small: true });
     if (u.flier && this.occF[this.idx(u.tx, u.ty)] !== u.id) this.nudgeFlier(u);
   }

@@ -17,6 +17,9 @@ Every husk you transform, send to build or march away stops earning. That trade-
 ## Content
 
 - **5 shrines, 14 forms plus the Bulwark wall**, with counters (pikes vs riders and fliers, sorcery vs heavy armour, dawnlight vs undead, siege vs buildings).
+- **Unit skills** (`D`): eleven instant abilities such as Lance Charge, Iron Challenge, Thornbloom, Moth-dust, Dread and Tremor, each with an ichor cost and a cooldown. Passives too: half-there Grave Shades, Bonewalkers that may rise again, Wyrm rot.
+- **Relics** scattered on every map: ichor caches, mending vials, and worn relics (damage, armour, speed) that drop where their bearer falls.
+- **Bestiary** (`F1`) listing every form, its numbers, skill and counters.
 - **4 rites**: Mend Clay, Quickening, Ember Rain, Root Bind.
 - **Terrain that matters**: forest (slow, conceals, blunts arrows), highland (+sight, +ranged damage), mire (slow for the living), rivers with bridges, crags, roads.
 - **Ley Fonts** to capture for extra income. Felled shrines release four defenders. Units beside the kiln can **Unmake** back into husks.
@@ -38,6 +41,9 @@ Every husk you transform, send to build or march away stops earning. That trade-
 | Draw ichor | `C` |
 | Bulwark · Unmake | `B` · `U` |
 | Forms | `Q` `W` `T` `Y` … (shown on the command tablet) |
+| Unit skill | `D` |
+| Next idle soldier · husk | `.` · `,` |
+| Bestiary | `F1` |
 | Rites | `Z` `X` `V` `N` |
 | Research · Objective | `R` · `E` |
 | Select all soldiers | `Tab` |

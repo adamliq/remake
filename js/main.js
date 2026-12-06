@@ -130,11 +130,13 @@ const App = {
       <button class="mbtn primary" data-close>Resume</button>
       <button class="mbtn" id="p-obj">Objective</button>
       <button class="mbtn" id="p-help">How to play</button>
+      <button class="mbtn" id="p-best">Bestiary</button>
       <button class="mbtn" id="p-set">Settings</button>
       <button class="mbtn" id="p-restart">Restart this battle</button>
       <button class="mbtn" id="p-quit">Quit to main menu</button>`, b => {
       b.querySelector('#p-obj').onclick = () => { this.closeModal(); this.ui.openObjective(); };
       b.querySelector('#p-help').onclick = () => this.openModal(this.helpHTML() + '<div class="row2"><button class="mbtn" id="back">Back</button></div>', x => x.querySelector('#back').onclick = () => this.openPause());
+      b.querySelector('#p-best').onclick = () => this.openBestiary(true);
       b.querySelector('#p-set').onclick = () => this.openModal(this.settingsHTML(true), x => this.bindSettings(x, () => this.openPause()));
       b.querySelector('#p-restart').onclick = () => { this.closeModal(); this.startPlay(this.lastCfg, this.mission); };
       b.querySelector('#p-quit').onclick = () => { this.closeModal(); this.showMenu(); };
@@ -156,6 +158,7 @@ const App = {
       <button class="mbtn primary" id="m-camp">Campaign<small>${done ? `${Math.min(done, CAMPAIGN.length)} of ${CAMPAIGN.length} battles won` : 'The quarrel of Velloran’s apprentices'}</small></button>
       <button class="mbtn" id="m-sk">Skirmish<small>One battle against a rival magus, on a map of your choosing</small></button>
       <button class="mbtn" id="m-help">How to play<small>The golem economy, controls and hotkeys</small></button>
+      <button class="mbtn" id="m-best">Bestiary<small>Every form: numbers, skills, strengths and relics</small></button>
       <button class="mbtn" id="m-set">Settings<small>Sound, interface size, camera</small></button>
       <p class="foot">An original strategy game in the spirit of mid-90s golem-economy RTS. Desktop with a mouse plays best; touch works too.</p>
     </div>`;
@@ -163,7 +166,29 @@ const App = {
     go('#m-camp', () => this.showCampaign());
     go('#m-sk', () => this.showSkirmish());
     go('#m-help', () => this.showPage(this.helpHTML()));
+    go('#m-best', () => this.showPage(this.bestiaryHTML()));
     go('#m-set', () => this.showPage(this.settingsHTML(false), b => this.bindSettings(b, () => this.showMenu())));
+  },
+  openBestiary(fromPause) {
+    this.openModal(this.bestiaryHTML() + `<div class="row2"><button class="mbtn" id="back">${fromPause ? 'Back' : 'Close'}</button></div>`, x => x.querySelector('#back').onclick = () => fromPause ? this.openPause() : this.closeModal());
+  },
+  bestiaryHTML() {
+    const me = this.game && this.game.human >= 0 ? this.game.human : 0;
+    const where = {}; for (const s in SHRINES) for (const f of SHRINES[s].forms) where[f] = SHRINES[s].name;
+    const card = k => {
+      const d = UNITS[k], bits = [`Health <b>${d.hp}</b>`];
+      if (d.atk) bits.push(`Attack <b>${d.atk}</b>`); if (d.range > 2) bits.push(`Range <b>${d.range}</b>`);
+      if (d.armor) bits.push(`Armour <b>${Math.round(d.armor * 100)}%</b>`); if (d.speed) bits.push(`Speed <b>${d.speed}</b>`); if (d.heal) bits.push(`Heals <b>${d.heal}</b>`);
+      const bon = d.bonus ? Object.entries(d.bonus).map(([t, v]) => `×${v} vs ${t}`).join(', ') : '';
+      const traits = [d.flier && 'flies', d.magic && 'sorcery (halves armour)', d.pierce && 'ignores armour', d.holy && 'dawnlight', d.ethereal && 'half-there', d.rises && 'may rise again', d.poison && 'rotting spit', d.splash && 'area attack'].filter(Boolean).join(' · ');
+      return `<div class="bcard"><img alt="" src="${this.ui.portrait(k, me)}"><div><h4>${esc(d.name)} <small>${k === 'husk' ? 'Heart-Kiln' : k === 'bulwark' ? 'anywhere' : where[k] || ''} · ${d.cost} ichor</small></h4>
+        <div class="bstats">${bits.map(b => `<span>${b}</span>`).join('')}</div>
+        <p>${esc(d.desc)}</p>${traits || bon ? `<p class="dim">${[d.tags.join(', '), traits, bon].filter(Boolean).join(' · ')}</p>` : ''}
+        ${d.skill ? `<p><b style="color:${d.skill.color}">★ ${esc(d.skill.name)}</b> <small>${d.skill.cost ? d.skill.cost + ' ichor · ' : ''}every ${d.skill.cd}s</small><br>${esc(d.skill.desc)}</p>` : ''}</div></div>`;
+    };
+    return `<h2>Bestiary</h2><p class="lede">Every shape the clay can take. Skills are used with <kbd>D</kbd> and act at once around the unit.</p>
+      <div class="bestiary">${Object.keys(UNITS).map(card).join('')}</div>
+      <div class="help"><h3>Relics</h3><ul>${Object.values(RELICS).map(r => `<li><b style="color:${r.color}">${r.name}</b>: ${r.desc}${r.carry ? ' One per bearer; it drops where the bearer falls.' : ''}</li>`).join('')}</ul></div>`;
   },
   showPage(inner, after) {
     this.screen.innerHTML = `<div class="setup"><div class="panel">${inner}<div class="row2"><button class="mbtn" id="pg-back">Back</button></div></div></div>`;
@@ -188,6 +213,8 @@ const App = {
         <li><b>Highland</b> gives +2 sight and ranged attacks 25% more bite. <b>Mire</b> halves speed for the living; the dead don’t mind.</li>
         <li><b>Ley Fonts</b> trickle ichor to whoever stands on them alone long enough.</li>
         <li><b>Bulwarks</b> are husks turned to wall. They do not fight, and touching bulwarks share every blow.</li>
+        <li>Most soldiers have a <b>skill</b> (<kbd>D</kbd>): a burst of healing, a taunt, a charge, a wave of dread. Skills act at once around the unit, cost a little ichor and need time to ready again. The <b>Bestiary</b> (<kbd>F1</kbd>) lists them all.</li>
+        <li><b>Relics</b> glint on the field. Any walking soldier that steps on one takes it: ichor caches and mending vials are used at once; Stormbands, Wardplate and Stridegreaves are worn until the bearer falls, and then lie where it fell.</li>
         <li>A felled shrine releases <b>four defenders</b> for its owner. A unit beside your kiln can <b>Unmake</b> back into a husk.</li>
       </ul>
       <h3>Keys</h3>
@@ -200,6 +227,9 @@ const App = {
         <div><span>Draw ichor</span><kbd>C</kbd></div>
         <div><span>Bulwark / Unmake</span><span><kbd>B</kbd> <kbd>U</kbd></span></div>
         <div><span>Forms</span><span><kbd>Q</kbd> <kbd>W</kbd> <kbd>T</kbd> <kbd>Y</kbd>…</span></div>
+        <div><span>Unit skill</span><kbd>D</kbd></div>
+        <div><span>Next idle soldier / husk</span><span><kbd>.</kbd> <kbd>,</kbd></span></div>
+        <div><span>Bestiary</span><kbd>F1</kbd></div>
         <div><span>Rites</span><span><kbd>Z</kbd> <kbd>X</kbd> <kbd>V</kbd> <kbd>N</kbd></span></div>
         <div><span>Research / Objective</span><span><kbd>R</kbd> <kbd>E</kbd></span></div>
         <div><span>Select all soldiers</span><kbd>Tab</kbd></div>

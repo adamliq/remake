@@ -1,6 +1,7 @@
 'use strict';
 // ── in-game interface: input, selection, command tablet, panels ──
 const ICONS = {
+  skill: '<path d="M12 2l2.6 6.2L21 9l-4.8 4.3L17.6 20 12 16.6 6.4 20l1.4-6.7L3 9l6.4-.8z"/>',
   amove: '<path d="M3 21l7-7-1.5-1.5L10 11l1.5 1.5L18 6V3h3v3l-6.5 6.5L16 14l-1.5 1.5L13 14l-7 7z"/><path d="M14 3l7 7-1.4 1.4-7-7z" opacity=".5"/>',
   stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
   hold: '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>',
@@ -284,6 +285,15 @@ class UI {
       else { const kl = this.g.map.kilns[this.me]; this.r.centerOn(kl.x + 0.5, kl.y + 0.5); }
       return;
     }
+    if (k === 'F1') { e.preventDefault(); return this.app.openBestiary(); }
+    if (k === '.' || k === ',') {
+      e.preventDefault();
+      const all = this.g.units.filter(u => u.owner === this.me && u.kind !== 'bulwark' && (k === ',' ? u.kind === 'husk' : u.kind !== 'husk'));
+      const idle = all.filter(u => !u.order && !u.xform && !u.settled), pool = idle.length ? idle : all;
+      if (!pool.length) { this.toast(k === ',' ? 'No husks.' : 'No soldiers yet.'); return; }
+      const cur = pool.findIndex(u => u.id === this.sel[0]), u = pool[(cur + 1) % pool.length];
+      this.select([u.id]); this.r.centerOn(u.x, u.y); return;
+    }
     if (k === 'Tab') { e.preventDefault(); this.select(this.g.units.filter(u => u.owner === this.me && u.kind !== 'husk' && u.kind !== 'bulwark').map(u => u.id)); return; }
     if (k === '+' || k === '=') return this.zoomAt(innerWidth / 2, innerHeight / 2, 1.15);
     if (k === '-' || k === '_') return this.zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.15);
@@ -400,6 +410,17 @@ class UI {
       }
       if (!avail.size) out.push({ key: null, icon: svg('select'), title: 'No shrine', tip: 'Raise a shrine to unlock forms: select four husks and right-click an empty plinth.', off: true, act: () => {} });
     }
+    const skills = new Map();
+    for (const u of units) if (u.def.skill && !u.xform) { const s = skills.get(u.def.skill.id) || { sk: u.def.skill, all: [], ready: 0, cd: 99 }; s.all.push(u.id); if (u.skillCd <= 0) s.ready++; else s.cd = Math.min(s.cd, u.skillCd); skills.set(u.def.skill.id, s); }
+    let si = 0;
+    for (const { sk, all, ready, cd } of skills.size > 2 ? [] : skills.values()) {
+      const key = skills.size === 1 ? 'D' : null; si++;
+      out.push({ key, icon: `<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:${sk.color}">${ICONS.skill}</svg>`, title: sk.name, cost: sk.cost || 0, q: all.length > 1 ? ready : 0, off: !ready || P.ichor < sk.cost,
+        tip: `${esc(sk.desc)}<br>${sk.cost ? `${sk.cost} ichor each · ` : ''}ready again after ${sk.cd}s${ready ? '' : ` · <b>${Math.ceil(cd)}s</b> left`}${key ? ' · <kbd>D</kbd>' : ''}${all.length > 1 ? `<br>${ready} of ${all.length} selected are ready; all ready ones act.` : ''}`,
+        act: () => { const n = g.cmdSkill(all, me, sk.id); if (!n) this.toast(P.ichor < sk.cost ? 'Not enough ichor.' : `${sk.name} is not ready yet.`); } });
+    }
+    if (skills.size > 1) out.push({ key: 'D', icon: svg('skill'), title: 'All Skills', tip: `Every selected soldier whose skill is ready uses it now, each paying its own ichor cost. <kbd>D</kbd><br>${[...skills.values()].map(s => `<b style="color:${s.sk.color}">${esc(s.sk.name)}</b> ${s.ready}/${s.all.length}`).join(' · ')}`, q: [...skills.values()].reduce((n, s) => n + s.ready, 0), off: ![...skills.values()].some(s => s.ready),
+      act: () => { let n = 0; for (const s of skills.values()) n += g.cmdSkill(s.all, me, s.sk.id); if (!n) this.toast('No skill is ready, or not enough ichor.'); } });
     if (units.some(u => u.kind !== 'husk')) out.push({ key: 'U', icon: svg('unmake'), title: 'Unmake', tip: 'Walk back to the Heart-Kiln and return to clay as a Clay Husk. No ichor is refunded. <kbd>U</kbd>', act: () => { g.cmdUnmake(this.sel, me); Sound.play('order'); } });
     return out;
   }
@@ -411,7 +432,7 @@ class UI {
     bits.push(`Health ${d.hp}`); if (d.armor) bits.push(`Armour ${Math.round(d.armor * 100)}%`);
     if (d.speed) bits.push(`Speed ${d.speed}`); if (d.flier) bits.push('Flies');
     const bon = d.bonus ? Object.entries(d.bonus).map(([k, v]) => `×${v} vs ${k}`).join(', ') : '';
-    return `<h4>${esc(d.name)}</h4><span class="cost">${d.cost} ichor</span>${!known && r ? ` · <span class="xpc">learn for ${r.xp} xp</span>` : ''}<p>${bits.join(' · ')}${bon ? '<br>' + bon : ''}</p><p>${esc(d.desc)}</p>${!known && r && (r.req || []).some(q => !P.known.has(q)) ? '<p>Requires: ' + r.req.map(q => RESEARCH.find(x => x.id === q)?.name || q).join(', ') + '</p>' : ''}`;
+    return `<h4>${esc(d.name)}</h4><span class="cost">${d.cost} ichor</span>${!known && r ? ` · <span class="xpc">learn for ${r.xp} xp</span>` : ''}<p>${bits.join(' · ')}${bon ? '<br>' + bon : ''}</p><p>${esc(d.desc)}</p>${d.skill ? `<p><b style="color:${d.skill.color}">${esc(d.skill.name)}</b> (${d.skill.cost ? d.skill.cost + ' ichor, ' : ''}every ${d.skill.cd}s): ${esc(d.skill.desc)}</p>` : ''}${!known && r && (r.req || []).some(q => !P.known.has(q)) ? '<p>Requires: ' + r.req.map(q => RESEARCH.find(x => x.id === q)?.name || q).join(', ') + '</p>' : ''}`;
   }
   portrait(kind, owner) {
     const key = kind + ':' + owner;
@@ -445,7 +466,7 @@ class UI {
     this.el('clock').textContent = fmtTime(g.time);
     // selection panel
     const sel = this.selected();
-    const sigSel = sel.map(e => e.id + ':' + (e.kind) + ':' + Math.ceil(e.hp / e.maxhp * 40) + ':' + (e.charge | 0) + ':' + (e.settled ? 1 : 0) + ':' + (e.xform ? 1 : 0) + ':' + (e.awaiting ? 1 : 0)).join(',') + '|' + P.forgeQueue + '|' + (P.rally ? 1 : 0);
+    const sigSel = sel.map(e => e.id + ':' + (e.kind) + ':' + Math.ceil(e.hp / e.maxhp * 40) + ':' + (e.charge | 0) + ':' + (e.settled ? 1 : 0) + ':' + (e.xform ? 1 : 0) + ':' + (e.awaiting ? 1 : 0) + (e.relic || '') + (e.fear > 0 ? 'f' : '') + (e.daze > 0 ? 'd' : '') + (e.poison > 0 ? 'p' : '') + (e.armorBuff > 0 ? 'a' : '') + (e.haste > 0 ? 'h' : '') + (e.bind > 0 ? 'b' : '')).join(',') + '|' + P.forgeQueue + '|' + (P.rally ? 1 : 0);
     if (force || sigSel !== this.selSig) { this.selSig = sigSel; this.renderSel(sel); }
     const card = this.cardDefs();
     const sigCard = card.map(c => c.title + (c.off ? 0 : 1) + (c.disabled ? 0 : 1) + (c.q || '') + (c.on ? 1 : 0) + (c.lock ? 1 : 0)).join('|') + '|' + Object.keys(SPELLS).map(s => (P.known.has('spell:' + s) ? 1 : 0) + ':' + Math.ceil(P.spellCd[s] > 0 ? P.spellCd[s] : 0) + ':' + (P.ichor >= SPELLS[s].cost ? 1 : 0) + (this.spell === s ? 'x' : '')).join(',');
@@ -470,7 +491,7 @@ class UI {
       const d = e.def;
       const state = e.xform ? 'Transforming…' : e.kind === 'husk' ? (e.settled ? 'Settled as a wardstone, gathering ichor' : e.awaiting ? 'Waiting for ichor' : e.order ? (e.order.type === 'build' ? 'Raising a shrine' : e.order.type === 'transform' ? `Going to become a ${UNITS[e.order.form].name}` : 'On the move') : 'Settling…') : e.order ? ({ move: 'Moving', amove: 'Advancing', attack: 'Fighting', hold: 'Holding ground', unmake: 'Returning to clay', transform: 'Changing' }[e.order.type] || '') : 'Idle';
       const charge = e.kind === 'husk' ? `<div class="charge" title="Stored ichor">${Array.from({ length: 10 }, (_, k) => `<i class="${k < Math.floor(e.charge) ? 'on' : ''}"></i>`).join('')}</div>` : '';
-      box.innerHTML = `<div class="portrait"><img alt="" src="${this.portrait(e.kind, e.owner)}"></div><div><h3>${esc(d.name)}</h3><div class="sub">${PLAYER_COLORS[e.owner].name} · ${state}</div><div class="hpbar"><i style="width:${e.hp / e.maxhp * 100}%"></i></div>${charge}<div class="stats"><span>Health <b>${Math.ceil(e.hp)}/${e.maxhp}</b></span>${d.atk ? `<span>Attack <b>${d.atk}</b></span>` : ''}${d.range > 2 ? `<span>Range <b>${d.range}</b></span>` : ''}${d.armor ? `<span>Armour <b>${Math.round(d.armor * 100)}%</b></span>` : ''}${d.speed ? `<span>Speed <b>${d.speed}</b></span>` : ''}${d.heal ? `<span>Heals <b>${d.heal}</b></span>` : ''}${e.haste > 0 ? '<span><b>Quickened</b></span>' : ''}${e.bind > 0 ? '<span><b>Bound</b></span>' : ''}</div><p class="desc">${esc(d.desc)}</p></div>`;
+      box.innerHTML = `<div class="portrait"><img alt="" src="${this.portrait(e.kind, e.owner)}"></div><div><h3>${esc(d.name)}</h3><div class="sub">${PLAYER_COLORS[e.owner].name} · ${state}</div><div class="hpbar"><i style="width:${e.hp / e.maxhp * 100}%"></i></div>${charge}<div class="stats"><span>Health <b>${Math.ceil(e.hp)}/${e.maxhp}</b></span>${d.atk ? `<span>Attack <b>${d.atk}</b></span>` : ''}${d.range > 2 ? `<span>Range <b>${d.range}</b></span>` : ''}${d.armor ? `<span>Armour <b>${Math.round(d.armor * 100)}%</b></span>` : ''}${d.speed ? `<span>Speed <b>${d.speed}</b></span>` : ''}${d.heal ? `<span>Heals <b>${d.heal}</b></span>` : ''}${e.haste > 0 ? '<span><b>Quickened</b></span>' : ''}${e.bind > 0 ? '<span><b>Bound</b></span>' : ''}${e.fear > 0 ? '<span><b>Fleeing</b></span>' : ''}${e.daze > 0 ? '<span><b>Blinded</b></span>' : ''}${e.poison > 0 ? '<span><b>Rotting</b></span>' : ''}${e.armorBuff > 0 ? '<span><b>Warded</b></span>' : ''}${e.risen ? '<span><b>Risen once</b></span>' : ''}</div><p class="desc">${esc(d.desc)}</p>${d.skill ? `<p class="desc"><b style="color:${d.skill.color}">${esc(d.skill.name)}</b> <kbd>D</kbd> ${esc(d.skill.desc)}</p>` : ''}${e.relic ? `<p class="desc"><b style="color:${RELICS[e.relic].color}">${RELICS[e.relic].name}</b> ${RELICS[e.relic].desc}</p>` : ''}</div>`;
       return;
     }
     const groups = new Map();
