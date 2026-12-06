@@ -319,6 +319,57 @@
     ctx.stroke();
   };
 
+  // an empty plinth: a low carved slab waiting for four husks
+  Renderer.prototype.drawPlinth = function (ctx, pl, t) {
+    dais(this, ctx, pl.x + 0.02, pl.y + 0.02, 1.96, '#8d8676', 3);
+    dais(this, ctx, pl.x + 0.2, pl.y + 0.2, 1.6, '#a9a290', 6);
+    const c = this.w2b(pl.x + 1, pl.y + 1), x = c.x, y = c.y - 6, a = 0.4 + 0.25 * Math.sin(t * 2 + pl.x);
+    // worn corners, moss and a crack
+    ctx.fillStyle = 'rgba(86,128,58,0.6)'; ctx.beginPath(); ctx.ellipse(x - 30, y + 3, 7, 2.6, 0.45, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(x + 22, y + 11, 6, 2.2, -0.45, 0, 7); ctx.fill();
+    line(ctx, [x + 10, y - 12, x + 15, y - 8, x + 14, y - 4, x + 20, y - 1], 'rgba(40,30,24,0.5)', 0.9);
+    // carved binding circle with four sockets where the husks stand
+    ctx.strokeStyle = 'rgba(60,50,40,0.55)'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.ellipse(x, y, 27, 13.5, 0, 0, 7); ctx.stroke();
+    ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(x, y, 20, 10, 0, 0, 7); ctx.stroke();
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = `rgba(255,214,150,${a})`; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(x, y, 27, 13.5, 0, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 20, y); ctx.lineTo(x, y - 10); ctx.lineTo(x + 20, y); ctx.lineTo(x, y + 10); ctx.closePath(); ctx.stroke();
+    for (let k = 0; k < 8; k++) { const an = k / 8 * Math.PI * 2 + t * 0.2, rx = x + Math.cos(an) * 23.5, ry = y + Math.sin(an) * 11.7; ctx.fillStyle = `rgba(255,214,150,${a + 0.15})`; ctx.fillRect(rx - 1.4, ry - 1.4, 2.8, 2.8); }
+    ctx.restore();
+    for (const [dx, dy] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) { const q = this.w2b(pl.x + 1 + dx, pl.y + 1 + dy); ell(ctx, q.x, q.y - 6, 6.4, 3.2, '#6e6858', 'rgba(22,12,18,0.6)', 0.9); glow(ctx, q.x, q.y - 6, 6, '#ffd696', a * 0.7); }
+    // stub pillars on the two far corners (they never cover a unit)
+    for (const [cx, cy] of [[pl.x + 0.14, pl.y + 0.14], [pl.x + 1.86, pl.y + 0.14], [pl.x + 0.14, pl.y + 1.86]]) { const q = this.w2b(cx, cy); box(ctx, q.x, q.y - 3, 5, 2.5, 9, '#7a7464', '#a39c8a', '#c2bba8'); }
+  };
+
+  // a Ley Font: a ring-wall well of bright water with leaning marker stones
+  Renderer.prototype.drawFont = function (ctx, f, t) {
+    const c = this.w2b(f.x + 0.5, f.y + 0.5), x = c.x, y = c.y;
+    const own = f.owner >= 0 ? PLAYER_COLORS[f.owner] : null, oc = own ? own.light : '#cfe8ff', pulse = 0.5 + 0.5 * Math.sin(t * 2 + f.x);
+    // capture ground: dashed ring in the holder's colour, progress arc while contested
+    ctx.strokeStyle = hexA(oc, 0.5 + 0.2 * pulse); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, 2.6 * TW / 2, 2.6 * TH / 2, 0, 0, 7); ctx.setLineDash([6, 6]); ctx.lineDashOffset = -t * 10; ctx.stroke(); ctx.setLineDash([]);
+    if (f.capBy >= 0 && f.cap > 0) { ctx.strokeStyle = PLAYER_COLORS[f.capBy].main; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(x, y, 2.6 * TW / 2 + 5, 2.6 * TH / 2 + 2.5, 0, -Math.PI / 2, -Math.PI / 2 + f.cap * Math.PI * 2); ctx.stroke(); }
+    // far marker stones
+    const stone = (dx, dy, h, tilt) => { ctx.save(); ctx.translate(x + dx, y + dy); ctx.rotate(tilt); poly(ctx, [-4, 1, -3.4, -h, 0, -h - 3.4, 3.4, -h + 1, 4.4, 1], '#8a93a0', INK, 1); poly(ctx, [-4, 1, -3.4, -h, 0, -h - 3.4, -0.4, 1], '#5c6470', null); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = hexA(oc, 0.5 + 0.5 * pulse); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0.6, -h * 0.75); ctx.lineTo(0.6, -h * 0.3); ctx.moveTo(-1.6, -h * 0.55); ctx.lineTo(0.6, -h * 0.4); ctx.lineTo(2.8, -h * 0.55); ctx.stroke(); ctx.restore(); if (own) poly(ctx, [-3.6, -4.4, 4, -4.4, 4.2, -1.6, -3.8, -1.6], own.main, INK, 0.7); ctx.restore(); };
+    stone(-52, -8, 20, -0.1); stone(50, -9, 22, 0.08); stone(0, -31, 18, 0.03);
+    // flagged apron and the ring wall
+    ell(ctx, x, y + 1, 37, 18.5, '#6a7078', 'rgba(22,12,18,0.6)', 1);
+    ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 0.8; for (let k = 0; k < 12; k++) { const an = k / 12 * 6.283; ctx.beginPath(); ctx.moveTo(x + Math.cos(an) * 27, y + 1 + Math.sin(an) * 13.5); ctx.lineTo(x + Math.cos(an) * 37, y + 1 + Math.sin(an) * 18.5); ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(x, y, 27, 13.5, 0, 0, Math.PI); ctx.lineTo(x - 27, y - 5); ctx.ellipse(x, y - 5, 27, 13.5, 0, Math.PI, 0, true); ctx.closePath(); ctx.fillStyle = '#59606a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 0.8; for (let k = 1; k < 9; k++) { const an = k / 9 * Math.PI, px = x + Math.cos(an) * 27, py = y + Math.sin(an) * 13.5; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py - 5); ctx.stroke(); }
+    ell(ctx, x, y - 5, 27, 13.5, '#9aa2ae', INK, 1);
+    // the water: owner-tinted light welling up from below
+    ell(ctx, x, y - 4.4, 21, 10.5, '#16304a', INK, 0.9);
+    const wg = ctx.createRadialGradient(x, y - 4, 1, x, y - 4, 21); wg.addColorStop(0, hexA('#ffffff', 0.9)); wg.addColorStop(0.35, hexA(oc, 0.85)); wg.addColorStop(1, hexA(oc, 0.15));
+    ctx.save(); ctx.beginPath(); ctx.ellipse(x, y - 4.4, 20, 10, 0, 0, 7); ctx.clip(); ctx.fillStyle = wg; ctx.fillRect(x - 22, y - 16, 44, 24);
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 0.9; for (let k = 0; k < 3; k++) { const r = (((t * 0.35 + k / 3) % 1) + 1) % 1; ctx.globalAlpha = 1 - r; ctx.beginPath(); ctx.ellipse(x, y - 4.4, 20 * r, 10 * r, 0, 0, 7); ctx.stroke(); } ctx.restore();
+    glow(ctx, x, y - 8, 34, oc, 0.3 + 0.2 * pulse);
+    // rising motes and a soft column of light
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const lg = ctx.createLinearGradient(0, y - 62, 0, y - 6); lg.addColorStop(0, hexA(oc, 0)); lg.addColorStop(1, hexA(oc, 0.2 + 0.1 * pulse)); ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(x - 9, y - 62); ctx.lineTo(x + 9, y - 62); ctx.lineTo(x + 18, y - 6); ctx.lineTo(x - 18, y - 6); ctx.fill();
+    for (let k = 0; k < 6; k++) { const ph = (((t * 0.4 + k * 0.37) % 1) + 1) % 1, mx = x + Math.sin(k * 2.4 + t) * 12 * (1 - ph * 0.5); ctx.fillStyle = hexA(oc, (1 - ph) * 0.9); ctx.fillRect(mx - 1, y - 6 - ph * 44, 2, 2); }
+    ctx.restore();
+    stone(-34, 17, 15, 0.12); stone(36, 16, 16, -0.1);
+  };
+
   Renderer.prototype.drawKiln = function (ctx, b, c, col, t) {
     dais(this, ctx, b.x + 0.04, b.y + 0.04, 2.92, '#5a5350', 5);
     dais(this, ctx, b.x + 0.36, b.y + 0.36, 2.28, '#6c6460', 9);

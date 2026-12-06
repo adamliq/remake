@@ -92,13 +92,7 @@ class Renderer {
     // plinths
     for (const pl of g.plinths) {
       if (pl.shrine || !this.inView(pl.x, pl.y)) continue;
-      this.diamond(ctx, pl.x, pl.y, 2, 2); ctx.fillStyle = '#8d8676'; ctx.fill();
-      this.diamond(ctx, pl.x + 0.12, pl.y + 0.12, 1.76, 1.76); ctx.fillStyle = '#a49d8b'; ctx.fill();
-      ctx.strokeStyle = '#5c564a'; ctx.lineWidth = 2; this.diamond(ctx, pl.x, pl.y, 2, 2); ctx.stroke();
-      const c = this.w2b(pl.x + 1, pl.y + 1);
-      ctx.strokeStyle = `rgba(255,220,170,${0.35 + 0.15 * Math.sin(t * 2 + pl.x)})`; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.ellipse(c.x, c.y, 26, 13, 0, 0, 7); ctx.stroke();
-      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + t * 0.2; ctx.fillStyle = 'rgba(255,220,170,0.5)'; ctx.fillRect(c.x + Math.cos(a) * 20 - 1.5, c.y + Math.sin(a) * 10 - 1.5, 3, 3); }
+      this.drawPlinth(ctx, pl, t);
       if (ui && ui.plinthHover === g.plinths.indexOf(pl)) { ctx.strokeStyle = '#ffe2a0'; ctx.lineWidth = 2.5; this.diamond(ctx, pl.x, pl.y, 2, 2); ctx.stroke(); }
     }
     // forge mouths
@@ -110,12 +104,7 @@ class Renderer {
     // ley fonts
     for (const f of g.fonts) {
       if (!g.explored[g.idx(f.x, f.y)]) continue;
-      const c = this.w2b(f.x + 0.5, f.y + 0.5);
-      const oc = f.owner >= 0 ? PLAYER_COLORS[f.owner].light : '#cfe8ff';
-      ctx.fillStyle = 'rgba(40,60,90,0.7)'; ctx.beginPath(); ctx.ellipse(c.x, c.y, 30, 15, 0, 0, 7); ctx.fill();
-      ctx.strokeStyle = hexA(oc, 0.5 + 0.2 * Math.sin(t * 2)); ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(c.x, c.y, 2.6 * TW / 2, 2.6 * TH / 2, 0, 0, 7); ctx.setLineDash([6, 6]); ctx.lineDashOffset = -t * 10; ctx.stroke(); ctx.setLineDash([]);
-      if (f.capBy >= 0 && f.cap > 0) { ctx.strokeStyle = PLAYER_COLORS[f.capBy].main; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(c.x, c.y, 36, 18, 0, -Math.PI / 2, -Math.PI / 2 + f.cap * Math.PI * 2); ctx.stroke(); }
+      this.drawFont(ctx, f, t);
     }
     // relics lying on the field
     for (const r of g.relics) {
