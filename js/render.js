@@ -215,7 +215,8 @@ class Renderer {
     // shadow
     ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 1, 10 * big * (u.flier ? 0.8 : 1), 4.5 * big, 0, 0, 7); ctx.fill();
     ctx.save();
-    ctx.translate(p.x + (u.lunge > 0 ? u.face * 3 : 0), p.y - bob - fly);
+    const lg = u.lunge > 0 ? Math.sin(Math.min(1, u.lunge / 0.18) * Math.PI) : 0, rc = u.hitFlash > 0 ? u.hitFlash * 14 : 0;
+    ctx.translate(p.x + u.face * (u.def.proj ? -2 : 5) * lg + (rc ? (Math.random() - 0.5) * rc : 0), p.y - bob - fly - (u.def.proj ? 0 : lg * 1.5));
     ctx.scale(1.18, 1.18);
     if (u.xform) {
       const f = u.xform.t / u.xform.total;

@@ -479,7 +479,7 @@ class Game {
     const sk = u.def.skill;
     if (!this.skillReady(u)) return false;
     const P = this.players[u.owner], p = u.owner;
-    P.ichor -= sk.cost; u.skillCd = sk.cd;
+    P.ichor -= sk.cost; u.skillCd = sk.cd; u.lunge = 0.18;
     const near = (r, pred) => this.units.filter(o => !o.dead && pred(o) && dist(o.x, o.y, u.x, u.y) <= r);
     const ally = o => o.owner === p, foe = o => o.owner !== p;
     let rad = 1;
@@ -632,11 +632,12 @@ class Game {
       this.projs.push({ kind: d.proj, x: u.x, y: u.y, sx: u.x, sy: u.y, target: t.id, tx: c.x, ty: c.y, owner: u.owner, src: u.id,
         dmg: this.calcDamage(u, t), splash: d.splash || 0, speed: d.proj === 'boulder' ? 5 : d.proj === 'ray' ? 14 : 9, t: 0 });
       this.sfx.push({ k: d.proj, x: u.x, y: u.y });
+      u.lunge = 0.18;
     } else {
       u.lunge = 0.18;
       this.damage(t, this.calcDamage(u, t), u.owner, u);
       this.sfx.push({ k: 'hit', x: c.x, y: c.y });
-      this.fx.push({ t: 'spark', x: c.x, y: c.y });
+      this.fx.push({ t: 'hit', x: c.x, y: c.y, by: u.kind, face: u.face, tk: t.cls === 'unit' ? t.kind : 'bld', fly: t.cls === 'unit' && t.flier });
     }
   }
   bulwarkGroup(b) {
@@ -750,7 +751,7 @@ class Game {
         }
         if (best) {
           best.hp = Math.min(best.maxhp, best.hp + u.def.heal); u.healCd = u.def.healCd;
-          this.fx.push({ t: 'beam', x: u.x, y: u.y, x2: best.x, y2: best.y, c: u.kind === 'lantern' ? '#fff2a8' : '#9dff7a' });
+          u.lunge = 0.18; this.fx.push({ t: 'beam', x: u.x, y: u.y, x2: best.x, y2: best.y, c: u.kind === 'lantern' ? '#fff2a8' : '#9dff7a' });
         } else u.healCd = 0.4;
       }
     }
@@ -995,7 +996,7 @@ class Game {
           if (t && t.cls === 'bld' && !t.dead) this.damage(t, p.dmg, p.owner, src);
           this.fx.push({ t: 'blast', x: p.tx, y: p.ty, r: p.splash, small: true, c: p.kind === 'bile' ? '#a8d84a' : '#c98a5a' });
         } else if (t && !t.dead) this.damage(t, p.dmg, p.owner, src);
-        this.fx.push({ t: 'spark', x: p.tx, y: p.ty, c: p.kind === 'orb' ? '#7ad0ff' : p.kind === 'ray' ? '#fff2a8' : undefined });
+        this.fx.push({ t: 'impact', x: p.tx, y: p.ty, kind: p.kind, face: p.tx - p.sx - (p.ty - p.sy) >= 0 ? 1 : -1 });
         this.sfx.push({ k: 'impact', x: p.tx, y: p.ty });
       } else { p.x += dx / d * s; p.y += dy / d * s; }
     }

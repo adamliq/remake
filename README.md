@@ -64,6 +64,7 @@ Every husk you transform, send to build or march away stops earning. That trade-
 | `js/ai.js` | Rival AI |
 | `js/render.js` | Isometric renderer, effects, minimap |
 | `js/scenery.js` | Painted terrain (baked per map) and buildings |
+| `js/fx.js` | Spell effects, combat hits, projectiles, debris and ground decals |
 | `js/sprites.js` | Unit miniatures: inked, shaded, animated, drawn in code |
 | `js/audio.js` | Synthesised effects and music |
 | `js/scenes.js` | Painted narration scenes |
